@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watch Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a1a;
+    --text-muted: #888;
+    --text-faint: #bbb;
+    --tag-show-bg: #e8f5ee; --tag-show: #2d6e4a;
+    --tag-movie-bg: #eaf0fb; --tag-movie: #1a4fa0;
+    --tag-anime-bg: #f5eaf8; --tag-anime: #6b3586;
+    --tag-doc-bg: #faeeda; --tag-doc: #7a4a06;
+    --tag-completed-bg: #f0f0f0; --tag-completed: #666;
+    --tag-watching-bg: #fff7e0; --tag-watching: #a06000;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  header {
+    padding: 3rem 2rem 1.5rem;
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  header h1 {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  header h1 span { color: var(--text-muted); font-weight: 300; }
+
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .tab-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    padding: 6px 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+
+  .tab-btn.active { background: var(--text); color: #fff; }
+  .tab-btn:not(:last-child) { border-right: 1px solid var(--border-strong); }
+
+  main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 2rem 4rem;
+  }
+
+  /* API KEY BANNER */
+  .api-banner {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .api-banner p {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .api-banner p a { color: var(--tag-movie); }
+
+  .api-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex: 2;
+    min-width: 260px;
+  }
+
+  .api-input-row input {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    flex: 1;
+    outline: none;
+  }
+
+  .api-input-row input:focus { border-color: var(--text); }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  .section-label:first-child { margin-top: 0; }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  /* POSTER CARD */
+  .poster-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    position: relative;
+  }
+
+  .poster-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+
+  .poster-img {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    background: var(--bg);
+    display: block;
+  }
+
+  .poster-placeholder {
+    width: 100%;
+    aspect-ratio: 2/3;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.04em;
+  }
+
+  .poster-info {
+    padding: 10px 12px 12px;
+  }
+
+  .poster-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .poster-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.04em;
+  }
+
+  .poster-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .poster-card:hover .poster-actions { opacity: 1; }
+
+  .btn-icon-sm {
+    width: 26px; height: 26px;
+    border: none;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.92);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    backdrop-filter: blur(4px);
+  }
+
+  .btn-icon-sm:hover { color: var(--text); }
+  .btn-icon-sm.delete:hover { background: #fee; color: #c00; }
+
+  /* STATUS BADGE */
+  .status-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  /* TAGS */
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 20px;
+    display: inline-block;
+  }
+
+  .tag-show { background: var(--tag-show-bg); color: var(--tag-show); }
+  .tag-movie { background: var(--tag-movie-bg); color: var(--tag-movie); }
+  .tag-anime { background: var(--tag-anime-bg); color: var(--tag-anime); }
+  .tag-doc { background: var(--tag-doc-bg); color: var(--tag-doc); }
+  .tag-watching { background: var(--tag-watching-bg); color: var(--tag-watching); }
+  .tag-completed { background: var(--tag-completed-bg); color: var(--tag-completed); }
+
+  /* ADD BUTTON */
+  .add-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+    padding: 0.75rem 1.25rem;
+    background: transparent;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    transition: all 0.15s;
+    margin-top: 4px;
+  }
+
+  .add-btn:hover { border-color: var(--text); color: var(--text); background: var(--surface); }
+
+  /* EMPTY STATE */
+  .empty {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+    text-align: center;
+    padding: 3rem 0 1rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* CURRENTLY WATCHING CARD */
+  .watching-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .watching-header {
+    display: flex;
+    gap: 1.25rem;
+    padding: 1.25rem;
+    align-items: flex-start;
+    cursor: pointer;
+  }
+
+  .watching-poster {
+    width: 64px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .watching-poster img {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    display: block;
+  }
+
+  .watching-poster-placeholder {
+    width: 64px;
+    aspect-ratio: 2/3;
+    background: var(--bg);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .watching-info { flex: 1; min-width: 0; }
+
+  .watching-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .watching-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    margin-bottom: 8px;
+  }
+
+  .watching-progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+
+  .watching-progress-fill {
+    height: 100%;
+    background: var(--text);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  .watching-progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.04em;
+  }
+
+  .watching-chevron {
+    font-size: 13px;
+    color: var(--text-faint);
+    align-self: center;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+
+  .watching-chevron.open { transform: rotate(180deg); }
+
+  /* EPISODE LIST */
+  .episode-body {
+    border-top: 1px solid var(--border);
+    padding: 0 1.25rem 1.25rem;
+    display: none;
+  }
+
+  .episode-body.open { display: block; }
+
+  .season-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin: 1rem 0 0.5rem;
+  }
+
+  .episode-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .episode-row:last-child { border-bottom: none; }
+
+  .ep-check {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+    background: transparent;
+  }
+
+  .ep-check.checked {
+    background: var(--text);
+    border-color: var(--text);
+    color: #fff;
+    font-size: 11px;
+  }
+
+  .ep-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    flex: 1;
+    letter-spacing: 0.02em;
+  }
+
+  .ep-label.checked-label {
+    text-decoration: line-through;
+    color: var(--text-faint);
+  }
+
+  .ep-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+
+  /* WEEKLY GOAL */
+  .goal-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 1rem 0 0.25rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg);
+    border-radius: 7px;
+  }
+
+  .goal-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    flex: 1;
+  }
+
+  .goal-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .goal-edit-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    letter-spacing: 0.04em;
+  }
+
+  .goal-edit-btn:hover { color: var(--text); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 540px;
+    border: 1px solid var(--border-strong);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal h2 {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .form-row { margin-bottom: 1rem; }
+
+  .form-row label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .form-row input,
+  .form-row select {
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .form-row input:focus,
+  .form-row select:focus { border-color: var(--text); }
+
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+
+  /* SEARCH RESULTS */
+  .search-results {
+    margin-top: 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--surface);
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  .search-result-item:last-child { border-bottom: none; }
+  .search-result-item:hover { background: var(--bg); }
+
+  .search-result-item img {
+    width: 32px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 3px;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+
+  .search-result-info { flex: 1; min-width: 0; }
+
+  .search-result-title {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .search-result-year {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+
+  /* SEASONS INPUT */
+  .seasons-list { margin-top: 0.5rem; }
+
+  .season-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .season-row label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 70px;
+    flex-shrink: 0;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .season-row input {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 5px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    width: 70px;
+    outline: none;
+  }
+
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem; }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 8px 18px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+
+  .btn:hover { color: var(--text); border-color: var(--text); }
+
+  .btn-primary {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .btn-primary:hover { background: #333; color: #fff; }
+
+  .search-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: all 0.15s;
+    margin-top: 6px;
+  }
+
+  .search-btn:hover { color: var(--text); border-color: var(--text); }
+
+  .selected-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--bg);
+    border-radius: 7px;
+    margin-top: 8px;
+  }
+
+  .selected-preview img {
+    width: 28px;
+    height: 42px;
+    object-fit: cover;
+    border-radius: 3px;
+  }
+
+  .selected-preview-info { flex: 1; }
+
+  .selected-preview-title {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .selected-preview-year {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+
+  .hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    margin-top: 4px;
+    letter-spacing: 0.03em;
+  }
+
+  .weekly-goal-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .weekly-goal-section p {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    flex: 1;
+    letter-spacing: 0.03em;
+  }
+
+  .weekly-goal-section p strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .week-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 4px 12px;
+  }
+
+  .week-pill span { color: var(--text); font-weight: 500; }
+
+  .start-watching-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+
+  .start-watching-btn:hover { color: var(--text); border-color: var(--text); }
+
+  .move-back-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+
+  .move-back-btn:hover { color: var(--text); border-color: var(--text); }
+
+  .searching-msg {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    padding: 10px 12px;
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 2rem 1rem 1rem; }
+    main { padding: 0 1rem 3rem; }
+    .cards-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .form-row-2 { grid-template-columns: 1fr; }
+    .modal { padding: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>watch tracker <span>2026</span></h1>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('watchlist', this)">watchlist</button>
+    <button class="tab-btn" onclick="switchTab('watching', this)">watching</button>
+    <button class="tab-btn" onclick="switchTab('completed', this)">completed</button>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">add title</h2>
+
+    <div class="form-row">
+      <label>Search (via TMDB)</label>
+      <div style="display:flex;gap:8px;align-items:flex-start;flex-direction:column;">
+        <div style="display:flex;gap:8px;width:100%;">
+          <input type="text" id="f-search" placeholder="Search for a show, movie, or anime…" style="flex:1;">
+          <button class="search-btn" onclick="doSearch()">search</button>
+        </div>
+        <div id="search-results-box"></div>
+        <div id="selected-preview-box"></div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>Title (manual / override)</label>
+      <input type="text" id="f-name" placeholder="Title">
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-row" style="margin:0">
+        <label>Type</label>
+        <select id="f-type" onchange="onTypeChange()">
+          <option value="show">TV Show</option>
+          <option value="movie">Movie</option>
+          <option value="anime">Anime</option>
+          <option value="doc">Documentary</option>
+        </select>
+      </div>
+      <div class="form-row" style="margin:0">
+        <label>Year</label>
+        <input type="text" id="f-year" placeholder="e.g. 2023">
+      </div>
+    </div>
+
+    <div id="seasons-section">
+      <div class="form-row">
+        <label>Number of seasons</label>
+        <input type="number" id="f-num-seasons" min="1" max="50" placeholder="e.g. 3" oninput="buildSeasonInputs()">
+      </div>
+      <div id="seasons-list" class="seasons-list"></div>
+      <p class="hint">Enter episodes per season — the checklist will be generated automatically.</p>
+    </div>
+
+    <div id="movie-section" style="display:none;">
+      <p class="hint" style="margin-top:0.5rem;">Movies are tracked as a single entry — just mark it watched when you're done.</p>
+    </div>
+
+    <input type="hidden" id="f-poster">
+    <input type="hidden" id="f-tmdb-id">
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">cancel</button>
+      <button class="btn btn-primary" onclick="saveEntry()">save</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOAL MODAL -->
+<div class="modal-overlay" id="goal-modal">
+  <div class="modal" style="max-width:340px;">
+    <h2>weekly episode goal</h2>
+    <div class="form-row">
+      <label>Episodes per week</label>
+      <input type="number" id="goal-input" min="1" max="50" placeholder="e.g. 7">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeGoalModal()">cancel</button>
+      <button class="btn btn-primary" onclick="saveGoal()">save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STORAGE ─────────────────────────────────────────────
+const S = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+function getEntries() { return S.get('wt_entries') || []; }
+function saveEntries(e) { S.set('wt_entries', e); }
+function getApiKey() { return S.get('wt_apikey') || ''; }
+function saveApiKey(k) { S.set('wt_apikey', k); }
+function getGoal() { return S.get('wt_goal') || 7; }
+function saveGoal2(g) { S.set('wt_goal', g); }
+
+// ─── STATE ───────────────────────────────────────────────
+let currentTab = 'watchlist';
+let editingId = null;
+let selectedTmdb = null;
+
+// ─── TABS ────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+// ─── RENDER ──────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  const entries = getEntries();
+  const apiKey = getApiKey();
+
+  let html = '';
+
+  // API key banner
+  if (!apiKey) {
+    html += `<div class="api-banner">
+      <p>Add your free <a href="https://www.themoviedb.org/settings/api" target="_blank">TMDB API key</a> to enable auto-search & poster art.</p>
+      <div class="api-input-row">
+        <input type="text" id="api-key-input" placeholder="Paste your TMDB API key…">
+        <button class="btn btn-primary" onclick="saveApiKeyFromInput()" style="white-space:nowrap;">save key</button>
+      </div>
+    </div>`;
+  }
+
+  if (currentTab === 'watchlist') {
+    html += renderWatchlist(entries, html);
+  } else if (currentTab === 'watching') {
+    html += renderWatching(entries);
+  } else if (currentTab === 'completed') {
+    html += renderCompleted(entries);
+  }
+
+  app.innerHTML = html;
+  attachEpisodeListeners();
+}
+
+function renderWatchlist(entries) {
+  const watchlist = entries.filter(e => e.status === 'watchlist');
+  const shows = watchlist.filter(e => e.type !== 'movie');
+  const movies = watchlist.filter(e => e.type === 'movie');
+  let html = '';
+
+  if (watchlist.length === 0) {
+    html += `<div class="empty">nothing queued yet</div>`;
+  } else {
+    if (shows.length > 0) {
+      html += `<div class="section-label">shows & series</div>`;
+      html += `<div class="cards-grid">` + shows.map(e => posterCard(e)).join('') + `</div>`;
+    }
+    if (movies.length > 0) {
+      html += `<div class="section-label">films</div>`;
+      html += `<div class="cards-grid">` + movies.map(e => posterCard(e)).join('') + `</div>`;
+    }
+  }
+
+  html += `<button class="add-btn" onclick="openModal()">+ add title</button>`;
+  return html;
+}
+
+function renderWatching(entries) {
+  const watching = entries.filter(e => e.status === 'watching');
+  const goal = getGoal();
+
+  // Count episodes watched this week
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+  weekStart.setHours(0,0,0,0);
+
+  let weekEps = 0;
+  watching.forEach(e => {
+    (e.seasons || []).forEach(s => {
+      s.episodes.forEach(ep => {
+        if (ep.watchedDate) {
+          const d = new Date(ep.watchedDate);
+          if (d >= weekStart) weekEps++;
+        }
+      });
+    });
+    if (e.type === 'movie' && e.watched && e.watchedDate) {
+      const d = new Date(e.watchedDate);
+      if (d >= weekStart) weekEps++;
+    }
+  });
+
+  let html = '';
+
+  html += `<div class="weekly-goal-section">
+    <p>This week: <strong>${weekEps} / ${goal}</strong> episode${goal !== 1 ? 's' : ''} watched</p>
+    <button class="goal-edit-btn btn" onclick="openGoalModal()">change goal</button>
+  </div>`;
+
+  if (watching.length === 0) {
+    html += `<div class="empty">nothing in progress — pick something from your watchlist</div>`;
+  } else {
+    watching.forEach(e => {
+      html += watchingCard(e);
+    });
+  }
+
+  html += `<button class="add-btn" onclick="openModal()">+ add title</button>`;
+  return html;
+}
+
+function renderCompleted(entries) {
+  const completed = entries.filter(e => e.status === 'completed');
+  let html = '';
+
+  if (completed.length === 0) {
+    html += `<div class="empty">nothing finished yet</div>`;
+  } else {
+    const shows = completed.filter(e => e.type !== 'movie');
+    const movies = completed.filter(e => e.type === 'movie');
+
+    if (shows.length > 0) {
+      html += `<div class="section-label">shows & series</div>`;
+      html += `<div class="cards-grid">` + shows.map(e => posterCard(e, true)).join('') + `</div>`;
+    }
+    if (movies.length > 0) {
+      html += `<div class="section-label">films</div>`;
+      html += `<div class="cards-grid">` + movies.map(e => posterCard(e, true)).join('') + `</div>`;
+    }
+  }
+
+  return html;
+}
+
+function posterCard(e, completed = false) {
+  const tagMap = { show: 'tag-show', movie: 'tag-movie', anime: 'tag-anime', doc: 'tag-doc' };
+  const tagLabel = { show: 'show', movie: 'film', anime: 'anime', doc: 'doc' };
+  const imgHtml = e.poster
+    ? `<img class="poster-img" src="${e.poster}" alt="${e.name}" loading="lazy">`
+    : `<div class="poster-placeholder">${e.type === 'movie' ? '🎬' : '📺'}</div>`;
+
+  const totalEps = e.type === 'movie' ? 1 : (e.seasons || []).reduce((a, s) => a + s.episodes.length, 0);
+  const watchedEps = e.type === 'movie' ? (e.watched ? 1 : 0) : (e.seasons || []).reduce((a, s) => a + s.episodes.filter(ep => ep.watchedDate).length, 0);
+
+  const statusBadge = e.status === 'watching'
+    ? `<span class="status-badge tag-watching">watching</span>`
+    : e.status === 'completed'
+    ? `<span class="status-badge tag-completed">done</span>`
+    : '';
+
+  const actionBtn = e.status === 'watchlist'
+    ? `<button class="start-watching-btn" onclick="event.stopPropagation();moveToWatching('${e.id}')">start →</button>`
+    : e.status === 'watching'
+    ? `<button class="move-back-btn" onclick="event.stopPropagation();markCompleted('${e.id}')">mark done</button>`
+    : '';
+
+  const seasons = e.type !== 'movie' && e.seasons ? `${e.seasons.length}S · ${totalEps}ep` : '';
+  const year = e.year ? e.year : '';
+  const meta = [year, seasons].filter(Boolean).join(' · ');
+
+  return `<div class="poster-card" onclick="editEntry('${e.id}')">
+    ${imgHtml}
+    ${statusBadge}
+    <div class="poster-actions">
+      <button class="btn-icon-sm" onclick="event.stopPropagation();editEntry('${e.id}')" title="Edit">✎</button>
+      <button class="btn-icon-sm delete" onclick="event.stopPropagation();deleteEntry('${e.id}')" title="Delete">✕</button>
+    </div>
+    <div class="poster-info">
+      <div class="poster-title">${e.name}</div>
+      <div class="poster-meta">${meta}</div>
+      <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span class="tag ${tagMap[e.type] || 'tag-show'}">${tagLabel[e.type] || e.type}</span>
+        ${actionBtn}
+      </div>
+    </div>
+  </div>`;
+}
+
+function watchingCard(e) {
+  const totalEps = e.type === 'movie' ? 1 : (e.seasons || []).reduce((a, s) => a + s.episodes.length, 0);
+  const watchedEps = e.type === 'movie' ? (e.watched ? 1 : 0) : (e.seasons || []).reduce((a, s) => a + s.episodes.filter(ep => ep.watchedDate).length, 0);
+  const pct = totalEps > 0 ? Math.round((watchedEps / totalEps) * 100) : 0;
+
+  const imgHtml = e.poster
+    ? `<img src="${e.poster}" alt="${e.name}" style="width:64px;height:96px;object-fit:cover;border-radius:6px;display:block;">`
+    : `<div class="watching-poster-placeholder">${e.type === 'movie' ? '🎬' : '📺'}</div>`;
+
+  let episodeBody = '';
+
+  if (e.type === 'movie') {
+    const checked = e.watched ? 'checked' : '';
+    episodeBody = `<div class="episode-body" id="body-${e.id}">
+      <div class="episode-row">
+        <div class="ep-check ${e.watched ? 'checked' : ''}" onclick="toggleMovie('${e.id}')">${e.watched ? '✓' : ''}</div>
+        <div class="ep-label ${e.watched ? 'checked-label' : ''}">Watched</div>
+        ${e.watchedDate ? `<div class="ep-date">${formatDate(e.watchedDate)}</div>` : ''}
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn" onclick="event.stopPropagation();moveToWatchlist('${e.id}')" style="font-size:10px;padding:5px 12px;">← watchlist</button>
+        <button class="btn btn-primary" onclick="event.stopPropagation();markCompleted('${e.id}')" style="font-size:10px;padding:5px 12px;">mark done</button>
+      </div>
+    </div>`;
+  } else {
+    let seasonsHtml = '';
+    (e.seasons || []).forEach((s, si) => {
+      seasonsHtml += `<div class="season-label">Season ${s.number}</div>`;
+      s.episodes.forEach((ep, ei) => {
+        seasonsHtml += `<div class="episode-row">
+          <div class="ep-check ${ep.watchedDate ? 'checked' : ''}" 
+               onclick="toggleEpisode('${e.id}',${si},${ei})">${ep.watchedDate ? '✓' : ''}</div>
+          <div class="ep-label ${ep.watchedDate ? 'checked-label' : ''}">Episode ${ep.number}</div>
+          ${ep.watchedDate ? `<div class="ep-date">${formatDate(ep.watchedDate)}</div>` : ''}
+        </div>`;
+      });
+    });
+    episodeBody = `<div class="episode-body" id="body-${e.id}">
+      ${seasonsHtml}
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button class="btn" onclick="event.stopPropagation();moveToWatchlist('${e.id}')" style="font-size:10px;padding:5px 12px;">← watchlist</button>
+        <button class="btn btn-primary" onclick="event.stopPropagation();markCompleted('${e.id}')" style="font-size:10px;padding:5px 12px;">mark done</button>
+      </div>
+    </div>`;
+  }
+
+  return `<div class="watching-card">
+    <div class="watching-header" onclick="toggleWatchingCard('${e.id}')">
+      ${imgHtml}
+      <div class="watching-info">
+        <div class="watching-title">${e.name}</div>
+        <div class="watching-sub">${e.year ? e.year + ' · ' : ''}${e.type}</div>
+        <div class="watching-progress-bar">
+          <div class="watching-progress-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="watching-progress-label">${watchedEps} / ${totalEps} ep watched</div>
+      </div>
+      <div class="watching-chevron" id="chev-${e.id}">▾</div>
+    </div>
+    ${episodeBody}
+  </div>`;
+}
+
+function attachEpisodeListeners() {
+  // handled via inline onclick
+}
+
+function toggleWatchingCard(id) {
+  const body = document.getElementById('body-' + id);
+  const chev = document.getElementById('chev-' + id);
+  if (!body) return;
+  body.classList.toggle('open');
+  if (chev) chev.classList.toggle('open');
+}
+
+function toggleEpisode(id, si, ei) {
+  const entries = getEntries();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  const ep = e.seasons[si].episodes[ei];
+  ep.watchedDate = ep.watchedDate ? null : new Date().toISOString();
+  saveEntries(entries);
+  // Re-render but keep card open
+  render();
+  // Re-open the card
+  setTimeout(() => {
+    const body = document.getElementById('body-' + id);
+    const chev = document.getElementById('chev-' + id);
+    if (body) body.classList.add('open');
+    if (chev) chev.classList.add('open');
+    // Scroll to the episode
+    const rows = body ? body.querySelectorAll('.episode-row') : [];
+    const flat = [];
+    let idx = 0;
+    const entry = getEntries().find(x => x.id === id);
+    if (entry) {
+      entry.seasons.forEach((s, ssi) => s.episodes.forEach((ep, eei) => flat.push({si: ssi, ei: eei})));
+      const flatIdx = flat.findIndex(x => x.si === si && x.ei === ei);
+      if (rows[flatIdx]) rows[flatIdx].scrollIntoView({ block: 'nearest' });
+    }
+  }, 0);
+}
+
+function toggleMovie(id) {
+  const entries = getEntries();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  e.watched = !e.watched;
+  e.watchedDate = e.watched ? new Date().toISOString() : null;
+  saveEntries(entries);
+  render();
+  setTimeout(() => {
+    const body = document.getElementById('body-' + id);
+    const chev = document.getElementById('chev-' + id);
+    if (body) body.classList.add('open');
+    if (chev) chev.classList.add('open');
+  }, 0);
+}
+
+function moveToWatching(id) {
+  const entries = getEntries();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  e.status = 'watching';
+  saveEntries(entries);
+  currentTab = 'watching';
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === 1);
+  });
+  render();
+}
+
+function moveToWatchlist(id) {
+  const entries = getEntries();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  e.status = 'watchlist';
+  saveEntries(entries);
+  render();
+}
+
+function markCompleted(id) {
+  const entries = getEntries();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  e.status = 'completed';
+  saveEntries(entries);
+  render();
+}
+
+// ─── MODAL ───────────────────────────────────────────────
+function openModal() {
+  editingId = null;
+  selectedTmdb = null;
+  document.getElementById('modal-title').textContent = 'add title';
+  document.getElementById('f-search').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-type').value = 'show';
+  document.getElementById('f-year').value = '';
+  document.getElementById('f-num-seasons').value = '';
+  document.getElementById('f-poster').value = '';
+  document.getElementById('f-tmdb-id').value = '';
+  document.getElementById('search-results-box').innerHTML = '';
+  document.getElementById('selected-preview-box').innerHTML = '';
+  document.getElementById('seasons-list').innerHTML = '';
+  onTypeChange();
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('f-search').focus();
+}
+
+function editEntry(id) {
+  const entries = getEntries();
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  selectedTmdb = null;
+  document.getElementById('modal-title').textContent = 'edit title';
+  document.getElementById('f-search').value = '';
+  document.getElementById('f-name').value = e.name;
+  document.getElementById('f-type').value = e.type;
+  document.getElementById('f-year').value = e.year || '';
+  document.getElementById('f-poster').value = e.poster || '';
+  document.getElementById('f-tmdb-id').value = e.tmdbId || '';
+  document.getElementById('search-results-box').innerHTML = '';
+  document.getElementById('selected-preview-box').innerHTML = e.poster
+    ? `<div class="selected-preview"><img src="${e.poster}"><div class="selected-preview-info"><div class="selected-preview-title">${e.name}</div><div class="selected-preview-year">${e.year || ''}</div></div></div>`
+    : '';
+  onTypeChange();
+  if (e.type !== 'movie') {
+    document.getElementById('f-num-seasons').value = (e.seasons || []).length;
+    buildSeasonInputs(e.seasons);
+  }
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  editingId = null;
+  selectedTmdb = null;
+}
+
+function onTypeChange() {
+  const t = document.getElementById('f-type').value;
+  document.getElementById('seasons-section').style.display = t === 'movie' ? 'none' : 'block';
+  document.getElementById('movie-section').style.display = t === 'movie' ? 'block' : 'none';
+}
+
+function buildSeasonInputs(existingSeasons) {
+  const n = parseInt(document.getElementById('f-num-seasons').value) || 0;
+  const list = document.getElementById('seasons-list');
+  const existing = existingSeasons || [];
+  let html = '';
+  for (let i = 1; i <= n; i++) {
+    const ex = existing[i - 1];
+    const epCount = ex ? ex.episodes.length : '';
+    html += `<div class="season-row">
+      <label>Season ${i}</label>
+      <input type="number" id="s-ep-${i}" min="1" max="200" placeholder="# eps" value="${epCount}">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-faint);">episodes</span>
+    </div>`;
+  }
+  list.innerHTML = html;
+}
+
+function saveEntry() {
+  const name = document.getElementById('f-name').value.trim();
+  const type = document.getElementById('f-type').value;
+  const year = document.getElementById('f-year').value.trim();
+  const poster = document.getElementById('f-poster').value.trim();
+  const tmdbId = document.getElementById('f-tmdb-id').value.trim();
+
+  if (!name) { alert('Title is required.'); return; }
+
+  let seasons = [];
+  if (type !== 'movie') {
+    const n = parseInt(document.getElementById('f-num-seasons').value) || 0;
+    for (let i = 1; i <= n; i++) {
+      const eps = parseInt(document.getElementById('s-ep-' + i)?.value) || 0;
+      if (eps === 0) { alert(`Enter episode count for Season ${i}.`); return; }
+      // Preserve existing watch data if editing
+      let existing = [];
+      if (editingId) {
+        const entries = getEntries();
+        const e = entries.find(x => x.id === editingId);
+        if (e && e.seasons && e.seasons[i - 1]) existing = e.seasons[i - 1].episodes;
+      }
+      const episodes = [];
+      for (let j = 1; j <= eps; j++) {
+        const ex = existing[j - 1];
+        episodes.push({ number: j, watchedDate: ex ? ex.watchedDate : null });
+      }
+      seasons.push({ number: i, episodes });
+    }
+  }
+
+  const entries = getEntries();
+
+  if (editingId) {
+    const idx = entries.findIndex(x => x.id === editingId);
+    if (idx > -1) {
+      entries[idx] = { ...entries[idx], name, type, year, poster, tmdbId, seasons };
+    }
+  } else {
+    entries.push({
+      id: 'id' + Date.now(),
+      name, type, year, poster, tmdbId, seasons,
+      status: 'watchlist',
+      watched: false,
+      watchedDate: null,
+    });
+  }
+
+  saveEntries(entries);
+  closeModal();
+  render();
+}
+
+function deleteEntry(id) {
+  const entries = getEntries().filter(x => x.id !== id);
+  saveEntries(entries);
+  render();
+}
+
+// ─── TMDB SEARCH ─────────────────────────────────────────
+async function doSearch() {
+  const q = document.getElementById('f-search').value.trim();
+  const apiKey = getApiKey();
+  const box = document.getElementById('search-results-box');
+
+  if (!q) return;
+  if (!apiKey) {
+    box.innerHTML = `<div class="searching-msg">Add your TMDB API key at the top of the page first.</div>`;
+    return;
+  }
+
+  box.innerHTML = `<div class="searching-msg">searching…</div>`;
+
+  try {
+    const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&query=${encodeURIComponent(q)}&language=en-US&page=1`);
+    const data = await res.json();
+    const results = (data.results || []).filter(r => r.media_type === 'tv' || r.media_type === 'movie').slice(0, 6);
+
+    if (!results.length) {
+      box.innerHTML = `<div class="searching-msg">no results found</div>`;
+      return;
+    }
+
+    box.innerHTML = `<div class="search-results">` + results.map(r => {
+      const title = r.title || r.name || '';
+      const year = (r.release_date || r.first_air_date || '').slice(0, 4);
+      const poster = r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : '';
+      const type = r.media_type === 'movie' ? 'movie' : 'tv';
+      return `<div class="search-result-item" onclick="selectResult('${r.id}','${type}','${encodeURIComponent(title)}','${year}','${encodeURIComponent(poster)}')">
+        ${poster ? `<img src="${poster}" alt="${title}" loading="lazy">` : `<div style="width:32px;height:48px;background:var(--bg);border-radius:3px;flex-shrink:0;"></div>`}
+        <div class="search-result-info">
+          <div class="search-result-title">${title}</div>
+          <div class="search-result-year">${year} · ${r.media_type}</div>
+        </div>
+      </div>`;
+    }).join('') + `</div>`;
+  } catch (err) {
+    box.innerHTML = `<div class="searching-msg">search failed — check your API key</div>`;
+  }
+}
+
+async function selectResult(tmdbId, mediaType, encodedTitle, year, encodedPoster) {
+  const title = decodeURIComponent(encodedTitle);
+  const poster = decodeURIComponent(encodedPoster);
+  const largePoster = poster.replace('/w92', '/w342');
+
+  document.getElementById('f-name').value = title;
+  document.getElementById('f-year').value = year;
+  document.getElementById('f-poster').value = largePoster;
+  document.getElementById('f-tmdb-id').value = tmdbId;
+  document.getElementById('search-results-box').innerHTML = '';
+  document.getElementById('selected-preview-box').innerHTML = `<div class="selected-preview">
+    ${largePoster ? `<img src="${largePoster}" alt="${title}">` : ''}
+    <div class="selected-preview-info">
+      <div class="selected-preview-title">${title}</div>
+      <div class="selected-preview-year">${year}</div>
+    </div>
+  </div>`;
+
+  if (mediaType === 'movie') {
+    document.getElementById('f-type').value = 'movie';
+    onTypeChange();
+    return;
+  }
+
+  // Fetch TV show details for season/episode counts
+  const apiKey = getApiKey();
+  if (!apiKey) return;
+
+  try {
+    const res = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${apiKey}&language=en-US`);
+    const data = await res.json();
+
+    // Detect anime
+    const isAnime = data.origin_country?.includes('JP') || data.genres?.some(g => g.name === 'Animation');
+    document.getElementById('f-type').value = isAnime ? 'anime' : 'show';
+    onTypeChange();
+
+    const seasonCount = (data.seasons || []).filter(s => s.season_number > 0).length;
+    document.getElementById('f-num-seasons').value = seasonCount;
+
+    // Build season inputs with real episode counts
+    const list = document.getElementById('seasons-list');
+    const realSeasons = (data.seasons || []).filter(s => s.season_number > 0);
+    let html = '';
+    realSeasons.forEach((s, i) => {
+      html += `<div class="season-row">
+        <label>Season ${s.season_number}</label>
+        <input type="number" id="s-ep-${i + 1}" min="1" max="200" value="${s.episode_count}">
+        <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text-faint);">episodes</span>
+      </div>`;
+    });
+    list.innerHTML = html;
+  } catch (e) {
+    // fallback — let user fill manually
+  }
+}
+
+// ─── API KEY ─────────────────────────────────────────────
+function saveApiKeyFromInput() {
+  const k = document.getElementById('api-key-input')?.value?.trim();
+  if (k) { saveApiKey(k); render(); }
+}
+
+// ─── GOAL MODAL ──────────────────────────────────────────
+function openGoalModal() {
+  document.getElementById('goal-input').value = getGoal();
+  document.getElementById('goal-modal').classList.add('open');
+}
+
+function closeGoalModal() {
+  document.getElementById('goal-modal').classList.remove('open');
+}
+
+function saveGoal() {
+  const g = parseInt(document.getElementById('goal-input').value) || 7;
+  saveGoal2(g);
+  closeGoalModal();
+  render();
+}
+
+// ─── UTILS ───────────────────────────────────────────────
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+// ─── KEYBOARD / CLICK OUTSIDE ────────────────────────────
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+document.getElementById('goal-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('goal-modal')) closeGoalModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeGoalModal(); }
+  if (e.key === 'Enter' && document.getElementById('modal').classList.contains('open')) {
+    if (document.activeElement === document.getElementById('f-search')) doSearch();
+  }
+});
+
+// ─── INIT ────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
